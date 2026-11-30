@@ -69,6 +69,8 @@ In Claude Code:
 /plugin install remote-sessions@lucas-tools
 ```
 
+Skills only (any agent): `npx skills add lucas-saldanha-werneck/remote-sessions`
+
 The plugin puts `claude-open`, `claude-fork`, `claude-desk` and `switch-app-terminal` on Claude's PATH. To use them in your own terminal too:
 
 ```
