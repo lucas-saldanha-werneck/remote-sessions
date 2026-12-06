@@ -2,6 +2,10 @@
 
 Versions are the `version` in `.claude-plugin/plugin.json`. Newest first.
 
+## 0.6.0 (2026-12-06)
+
+Shorter skills, same behaviour. open-session SKILL.md went from 11,305 to about 9,000 characters and fork-session from 4,238 to about 2,800: the Purpose, Instructions summary, Prerequisites, Limitations, Troubleshooting and Examples sections repeated the steps and are gone, and the two command tables of open-session are one. Step numbers, gates and the T3 Code check are unchanged.
+
 ## 0.5.6 (2026-11-25)
 
 - Do nothing in T3 Code (detected by `T3CODE_THREAD_ID` or entrypoint `t3-code`): the SessionStart hook is silent, `switch-app-terminal` refuses with a short message, and open-session and fork-session say they do not apply.
