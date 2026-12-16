@@ -743,7 +743,7 @@ def mark_agenda_session(name):
     if os.environ.get("CLAUDE_AGENDA_RUN") != "1":
         return
     try:
-        subprocess.run([tmux_bin(), "set-option", "-t", "=" + name, "@claude_agenda", "1"],
+        subprocess.run([tmux_bin(), "set-option", "-t", "=" + name + ":", "@claude_agenda", "1"],
                        capture_output=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         pass

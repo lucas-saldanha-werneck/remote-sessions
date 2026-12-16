@@ -1067,7 +1067,7 @@ class TestAudit2(Base):
         c = self.calls().split("\n")
         self.assertIn("set-option", c)
         i = c.index("set-option")
-        self.assertEqual(c[i + 1:i + 5], ["-t", "=" + self.new_sessions()[0], "@claude_agenda", "1"])
+        self.assertEqual(c[i + 1:i + 5], ["-t", "=" + self.new_sessions()[0] + ":", "@claude_agenda", "1"])
 
     @POSIX_ONLY
     def test_session_not_opened_by_claude_agenda_is_not_tagged(self):
