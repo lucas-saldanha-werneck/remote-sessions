@@ -122,7 +122,8 @@ def main():
         if not dry:  # the title command is the user's program: a dry run does not run it
             title = rs.new_session_title(path, opts.get("--name") or "", title)
         claude_args = ["--remote-control", title] + (["-n", title] if opts.get("--name") else [])
-        tname = rs.tmux_session_name(f"claude-{opts.get('--name') or label}", str(int(time.time())))
+        base = opts.get("--name") or label
+        tname = rs.tmux_session_name(base if base.startswith("claude-") else f"claude-{base}", str(int(time.time())))
         if opts.get("--prompt"):
             claude_args.append(opts["--prompt"])
 
