@@ -2,6 +2,11 @@
 
 Versions are the `version` in `.claude-plugin/plugin.json`. Newest first.
 
+## 0.6.1 (2026-12-16)
+
+- Fix: a long `--name` lost its `-DD-MM` date when `claude-open` shortened the tmux session name to 40 characters, and a name that already began with `claude-` got it twice (`claude-claude-...`). The shortened name now keeps a trailing `-DD-MM`, and the prefix is added only once.
+- When `claude-agenda` starts `claude-open` (it sets `CLAUDE_AGENDA_RUN=1`), the tmux session gets the user option `@claude_agenda=1`, which `claude-close-self` (claude-agenda 0.4.1) trusts whatever the name. The variable is not passed on to a tmux server this call starts.
+
 ## 0.6.0 (2026-12-06)
 
 Shorter skills, same behaviour. open-session SKILL.md went from 11,305 to about 9,000 characters and fork-session from 4,238 to about 2,800: the Purpose, Instructions summary, Prerequisites, Limitations, Troubleshooting and Examples sections repeated the steps and are gone, and the two command tables of open-session are one. Step numbers, gates and the T3 Code check are unchanged.

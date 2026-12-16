@@ -1041,6 +1041,41 @@ class TestAudit2(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertRegex(self.new_sessions()[0], r"-\d{10}$")
 
+    def test_tmux_name_keeps_a_trailing_date(self):
+        n = rs.tmux_session_name("claude-claude-jbei-confere-resumo-16-12", "1797420006")
+        self.assertRegex(n, r"-16-12-1797420006$")
+        self.assertLessEqual(len(n), 40)
+        n = rs.tmux_session_name("claude-" + "x" * 80 + "-01-02", "1797420006")
+        self.assertRegex(n, r"-01-02-1797420006$")
+        self.assertLessEqual(len(n), 40)
+        self.assertEqual(rs.tmux_session_name("claude-short-01-02", "5"), "claude-short-01-02-5")
+
+    @POSIX_ONLY
+    def test_name_with_claude_prefix_is_not_doubled(self):
+        os.makedirs(os.path.join(self.root, "proj"))
+        r = self.run_cmd("claude-open", "proj", "--tmux", "--name", "claude-jbei-confere-resumo 16-12")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        n = self.new_sessions()[0]
+        self.assertTrue(n.startswith("claude-jbei"), n)
+        self.assertRegex(n, r"-16-12-\d{10}$")
+
+    @POSIX_ONLY
+    def test_session_opened_by_claude_agenda_is_tagged(self):
+        os.makedirs(os.path.join(self.root, "proj"))
+        r = self.run_cmd("claude-open", "proj", "--tmux", env={"CLAUDE_AGENDA_RUN": "1"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        c = self.calls().split("\n")
+        self.assertIn("set-option", c)
+        i = c.index("set-option")
+        self.assertEqual(c[i + 1:i + 5], ["-t", "=" + self.new_sessions()[0], "@claude_agenda", "1"])
+
+    @POSIX_ONLY
+    def test_session_not_opened_by_claude_agenda_is_not_tagged(self):
+        os.makedirs(os.path.join(self.root, "proj"))
+        r = self.run_cmd("claude-open", "proj", "--tmux", env={"CLAUDE_AGENDA_RUN": ""})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("set-option", self.calls().split("\n"))
+
     @POSIX_ONLY
     def test_rs01_rs09_duplicate_name_retries_with_a_new_one(self):
         write(os.path.join(self.fakebin, "tmux"), FAKE_TMUX_DUP, 0o755)

@@ -723,8 +723,30 @@ def tmux_session_name(base, unique=""):
     u, b = clean(unique)[:TMUX_NAME_MAX], clean(base)
     if not u:
         return b[:TMUX_NAME_MAX] or "claude"
-    b = b[:max(0, TMUX_NAME_MAX - len(u) - 1)].rstrip("-")
+    # a trailing "-DD-MM" (the date claude-agenda puts in the name) is kept whole too: claude-close-self
+    # and the allow-list recognise a scheduled session by it
+    m = re.search(r"-\d{2}-\d{2}$", b)
+    tail = m.group(0) if m and len(b) > len(m.group(0)) else ""
+    room = TMUX_NAME_MAX - len(u) - 1 - len(tail)
+    if tail and room < 1:
+        tail, room = "", TMUX_NAME_MAX - len(u) - 1
+    elif tail:
+        b = b[:-len(tail)]
+    b = b[:max(0, room)].rstrip("-") + tail
     return f"{b}-{u}" if b else u
+
+
+def mark_agenda_session(name):
+    """When claude-agenda started this launcher (it sets CLAUDE_AGENDA_RUN=1), tag the tmux session with the
+    user option @claude_agenda. claude-close-self trusts that tag, so a long name that tmux_session_name had to
+    shorten no longer matters. Best effort: a failure here never stops the session."""
+    if os.environ.get("CLAUDE_AGENDA_RUN") != "1":
+        return
+    try:
+        subprocess.run([tmux_bin(), "set-option", "-t", "=" + name, "@claude_agenda", "1"],
+                       capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def start_tmux(session, path, script):
@@ -733,12 +755,16 @@ def start_tmux(session, path, script):
     tries name-2 ... name-9. Returns the name used; any other tmux failure raises Fail with tmux's message."""
     keep_shell = 'rc=$?; [ "$rc" -ne 0 ] && exec "${SHELL:-/bin/sh}" -l; exit "$rc"'
     name = session
+    # a tmux server this call starts would keep CLAUDE_AGENDA_RUN in its environment for every later session
+    srv_env = dict(os.environ)
+    srv_env.pop("CLAUDE_AGENDA_RUN", None)
     for n in range(1, 10):
         if n > 1:
             name = tmux_session_name(session, str(n))
         r = subprocess.run([tmux_bin(), "new-session", "-d", "-s", name, "-c", path] +
-                           run_shell() + [script + "; " + keep_shell], capture_output=True, text=True)
+                           run_shell() + [script + "; " + keep_shell], capture_output=True, text=True, env=srv_env)
         if r.returncode == 0:
+            mark_agenda_session(name)
             return name
         err = (r.stderr or r.stdout or "").strip()
         if "duplicate session" not in err:
